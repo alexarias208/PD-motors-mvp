@@ -1,0 +1,2572 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PD Motors - Sistema de Gestión</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ========== VARIABLES Y RESET ========== */
+        :root {
+            --naranja: #FF6B35;
+            --azul: #004E89;
+            --cyan: #00D9FF;
+            --verde: #06FFA5;
+            --rojo: #FF006E;
+            --amarillo: #FFD60A;
+            --bg-dark: #0a0a1a;
+            --bg-card: rgba(255, 255, 255, 0.05);
+            --border-glow: rgba(255, 107, 53, 0.3);
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.7);
+            --glass-bg: rgba(255, 255, 255, 0.08);
+            --glass-border: rgba(255, 255, 255, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* ========== SCROLLBAR PERSONALIZADO ========== */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, var(--naranja), var(--azul));
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, var(--cyan), var(--verde));
+        }
+
+        /* ========== BODY Y FONDO ANIMADO ========== */
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-dark);
+            min-height: 100vh;
+            color: var(--text-primary);
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Fondo animado con pulsos */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .bg-animation::before,
+        .bg-animation::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            animation: pulse 8s ease-in-out infinite;
+        }
+
+        .bg-animation::before {
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, var(--naranja) 0%, transparent 70%);
+            top: -200px;
+            right: -200px;
+            animation-delay: 0s;
+        }
+
+        .bg-animation::after {
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, var(--azul) 0%, transparent 70%);
+            bottom: -150px;
+            left: -150px;
+            animation-delay: 4s;
+        }
+
+        .bg-pulse-1, .bg-pulse-2, .bg-pulse-3 {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.5;
+        }
+
+        .bg-pulse-1 {
+            width: 300px;
+            height: 300px;
+            background: var(--cyan);
+            top: 50%;
+            left: 30%;
+            animation: float 12s ease-in-out infinite;
+        }
+
+        .bg-pulse-2 {
+            width: 250px;
+            height: 250px;
+            background: var(--verde);
+            top: 20%;
+            right: 20%;
+            animation: float 10s ease-in-out infinite reverse;
+        }
+
+        .bg-pulse-3 {
+            width: 200px;
+            height: 200px;
+            background: var(--rojo);
+            bottom: 30%;
+            left: 60%;
+            animation: float 14s ease-in-out infinite;
+            animation-delay: 2s;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.3; }
+            50% { transform: scale(1.2); opacity: 0.5; }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(50px, -30px); }
+            50% { transform: translate(-30px, 50px); }
+            75% { transform: translate(-50px, -20px); }
+        }
+
+        /* ========== ANIMACIONES GENERALES ========== */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideLeft {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes slideRight {
+            from { opacity: 0; transform: translateX(-30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px var(--naranja), 0 0 40px rgba(255, 107, 53, 0.3); }
+            50% { box-shadow: 0 0 30px var(--cyan), 0 0 60px rgba(0, 217, 255, 0.4); }
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .animate-fadeIn { animation: fadeIn 0.5s ease forwards; }
+        .animate-slideUp { animation: slideUp 0.5s ease forwards; }
+        .animate-slideDown { animation: slideDown 0.5s ease forwards; }
+        .animate-slideLeft { animation: slideLeft 0.5s ease forwards; }
+        .animate-slideRight { animation: slideRight 0.5s ease forwards; }
+        .animate-shake { animation: shake 0.5s ease; }
+        .animate-bounce { animation: bounce 0.6s ease; }
+
+        /* ========== GLASSMORPHISM CARDS ========== */
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+        }
+
+        .glass-strong {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+        }
+
+        /* ========== TIPOGRAFÍA ========== */
+        h1, h2, h3, .title {
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        /* ========== BOTONES ========== */
+        .btn {
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--naranja), var(--azul));
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 107, 53, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(255, 107, 53, 0.5);
+        }
+
+        .btn-secondary {
+            background: var(--glass-bg);
+            color: white;
+            border: 1px solid var(--glass-border);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--cyan);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--verde), #00b377);
+            color: #0a0a1a;
+        }
+
+        .btn-success:hover {
+            box-shadow: 0 4px 20px rgba(6, 255, 165, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--rojo), #cc0058);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 4px 20px rgba(255, 0, 110, 0.4);
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 12px;
+        }
+
+        .btn-icon {
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border-radius: 10px;
+        }
+
+        /* ========== INPUTS ========== */
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .input-group input,
+        .input-group select,
+        .input-group textarea {
+            width: 100%;
+            padding: 14px 18px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            color: white;
+            font-size: 15px;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        .input-group input:focus,
+        .input-group select:focus,
+        .input-group textarea:focus {
+            outline: none;
+            border-color: var(--cyan);
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.2);
+        }
+
+        .input-group input::placeholder,
+        .input-group textarea::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .input-group select option {
+            background: var(--bg-dark);
+            color: white;
+        }
+
+        /* ========== LOGIN ========== */
+        #loginScreen {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 420px;
+            padding: 50px 40px;
+            text-align: center;
+            animation: slideUp 0.8s ease;
+        }
+
+        .login-logo {
+            font-family: 'Orbitron', monospace;
+            font-size: 48px;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--naranja), var(--cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            text-shadow: 0 0 30px rgba(255, 107, 53, 0.5);
+        }
+
+        .login-subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 40px;
+            font-size: 14px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .login-container .input-group {
+            text-align: left;
+        }
+
+        .login-container .btn-primary {
+            width: 100%;
+            padding: 16px;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+
+        .login-error {
+            color: var(--rojo);
+            font-size: 14px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .login-error.show {
+            display: block;
+            animation: shake 0.5s ease;
+        }
+
+        .password-dots {
+            letter-spacing: 3px;
+        }
+
+        /* ========== DASHBOARD LAYOUT ========== */
+        #appScreen {
+            display: none;
+            min-height: 100vh;
+        }
+
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(10, 10, 26, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .header-logo {
+            font-family: 'Orbitron', monospace;
+            font-size: 24px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--naranja), var(--cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-user {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-info {
+            text-align: right;
+        }
+
+        .user-name {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .user-role {
+            font-size: 12px;
+            color: var(--cyan);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .user-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--naranja), var(--azul));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .user-avatar:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 107, 53, 0.5);
+        }
+
+        .app-main {
+            display: flex;
+            min-height: calc(100vh - 76px);
+        }
+
+        /* ========== SIDEBAR ========== */
+        .sidebar {
+            width: 280px;
+            padding: 25px 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-right: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: var(--text-secondary);
+            font-weight: 500;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 3px;
+            background: linear-gradient(180deg, var(--naranja), var(--cyan));
+            transform: scaleY(0);
+            transition: transform 0.3s ease;
+        }
+
+        .nav-item:hover {
+            background: var(--glass-bg);
+            color: white;
+        }
+
+        .nav-item.active {
+            background: var(--glass-bg);
+            color: white;
+        }
+
+        .nav-item.active::before {
+            transform: scaleY(1);
+        }
+
+        .nav-icon {
+            font-size: 20px;
+            width: 24px;
+            text-align: center;
+        }
+
+        .nav-badge {
+            margin-left: auto;
+            background: var(--rojo);
+            color: white;
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .sidebar-divider {
+            height: 1px;
+            background: var(--glass-border);
+            margin: 15px 0;
+        }
+
+        .sidebar-section-title {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            padding: 10px 20px;
+            margin-top: 10px;
+        }
+
+        /* ========== CONTENT AREA ========== */
+        .content {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .page-title {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        /* ========== STATS CARDS ========== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            padding: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--naranja), var(--cyan));
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .stat-icon {
+            font-size: 40px;
+            margin-bottom: 15px;
+        }
+
+        .stat-value {
+            font-family: 'Orbitron', monospace;
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .stat-card.orange .stat-value { color: var(--naranja); }
+        .stat-card.cyan .stat-value { color: var(--cyan); }
+        .stat-card.green .stat-value { color: var(--verde); }
+        .stat-card.red .stat-value { color: var(--rojo); }
+
+        /* ========== CALENDARIO ENTREGAS ========== */
+        .calendar-section {
+            margin-bottom: 30px;
+        }
+
+        .calendar-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .calendar-tab {
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            font-size: 13px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+        }
+
+        .calendar-tab:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .calendar-tab.active {
+            background: linear-gradient(135deg, var(--naranja), var(--azul));
+            border-color: transparent;
+        }
+
+        .calendar-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .calendar-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px 20px;
+            border-radius: 12px;
+            background: var(--glass-bg);
+            border-left: 4px solid;
+            transition: all 0.3s ease;
+        }
+
+        .calendar-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .calendar-item.today { border-left-color: var(--rojo); }
+        .calendar-item.tomorrow { border-left-color: var(--naranja); }
+        .calendar-item.soon { border-left-color: var(--amarillo); }
+        .calendar-item.later { border-left-color: var(--verde); }
+
+        .calendar-date {
+            font-family: 'Orbitron', monospace;
+            font-size: 13px;
+            color: var(--text-secondary);
+            min-width: 100px;
+        }
+
+        .calendar-info {
+            flex: 1;
+        }
+
+        .calendar-plate {
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .calendar-client {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .calendar-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .calendar-badge.today { background: var(--rojo); }
+        .calendar-badge.tomorrow { background: var(--naranja); }
+        .calendar-badge.soon { background: var(--amarillo); color: #1a1a1a; }
+        .calendar-badge.later { background: var(--verde); color: #1a1a1a; }
+
+        /* ========== ALERTAS ========== */
+        .alerts-section {
+            margin-bottom: 30px;
+        }
+
+        .alerts-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .alert-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px 20px;
+            border-radius: 12px;
+            animation: slideRight 0.5s ease;
+        }
+
+        .alert-item.urgent {
+            background: linear-gradient(135deg, rgba(255, 0, 110, 0.2), rgba(255, 0, 110, 0.05));
+            border: 1px solid rgba(255, 0, 110, 0.3);
+        }
+
+        .alert-item.warning {
+            background: linear-gradient(135deg, rgba(255, 214, 10, 0.2), rgba(255, 214, 10, 0.05));
+            border: 1px solid rgba(255, 214, 10, 0.3);
+        }
+
+        .alert-item.info {
+            background: linear-gradient(135deg, rgba(0, 217, 255, 0.2), rgba(0, 217, 255, 0.05));
+            border: 1px solid rgba(0, 217, 255, 0.3);
+        }
+
+        .alert-icon {
+            font-size: 24px;
+        }
+
+        .alert-text {
+            flex: 1;
+            font-size: 14px;
+        }
+
+        .alert-time {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* ========== VEHÍCULOS EN PROCESO ========== */
+        .vehicles-section {
+            margin-bottom: 30px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .vehicles-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .vehicle-card {
+            padding: 20px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .vehicle-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .vehicle-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+
+        .vehicle-plate {
+            font-family: 'Orbitron', monospace;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .vehicle-status {
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .vehicle-status.active {
+            background: var(--cyan);
+            color: #1a1a1a;
+        }
+
+        .vehicle-status.completed {
+            background: var(--verde);
+            color: #1a1a1a;
+        }
+
+        .vehicle-client {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .vehicle-date {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+        }
+
+        .progress-container {
+            margin-bottom: 10px;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .progress-fill.low { background: linear-gradient(90deg, var(--rojo), #ff4d7a); }
+        .progress-fill.medium { background: linear-gradient(90deg, var(--amarillo), var(--naranja)); }
+        .progress-fill.high { background: linear-gradient(90deg, var(--verde), var(--cyan)); }
+
+        .vehicle-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .empty-state-text {
+            font-size: 16px;
+            margin-bottom: 20px;
+        }
+
+        /* ========== TABLAS ========== */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 16px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        th {
+            padding: 15px 20px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 15px 20px;
+            border-top: 1px solid var(--glass-border);
+            font-size: 14px;
+        }
+
+        tbody tr {
+            transition: background 0.3s ease;
+        }
+
+        tbody tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* ========== MODAL ========== */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 30px;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .modal-title {
+            font-size: 22px;
+        }
+
+        .modal-close {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .modal-close:hover {
+            background: var(--rojo);
+        }
+
+        .modal-body {
+            margin-bottom: 25px;
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .modal-large {
+            max-width: 900px;
+        }
+
+        /* ========== TAREAS CHECKBOXES ========== */
+        .tasks-category {
+            margin-bottom: 20px;
+        }
+
+        .tasks-category-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .tasks-category-header:hover {
+            background: rgba(0, 0, 0, 0.4);
+        }
+
+        .tasks-category-header .arrow {
+            transition: transform 0.3s ease;
+        }
+
+        .tasks-category-header.open .arrow {
+            transform: rotate(90deg);
+        }
+
+        .tasks-category-title {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .tasks-category-count {
+            margin-left: auto;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .tasks-list {
+            display: none;
+            padding-left: 20px;
+        }
+
+        .tasks-list.open {
+            display: block;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 15px;
+            border-radius: 8px;
+            transition: background 0.3s ease;
+            cursor: pointer;
+        }
+
+        .task-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .task-checkbox {
+            width: 22px;
+            height: 22px;
+            border: 2px solid var(--glass-border);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .task-item.checked .task-checkbox {
+            background: var(--verde);
+            border-color: var(--verde);
+        }
+
+        .task-item.checked .task-checkbox::after {
+            content: '✓';
+            color: #1a1a1a;
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .task-item.checked .task-name {
+            text-decoration: line-through;
+            color: var(--text-secondary);
+        }
+
+        .task-name {
+            font-size: 14px;
+        }
+
+        /* ========== TABS ========== */
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 20px;
+            padding: 5px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            width: fit-content;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .tab:hover {
+            color: white;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, var(--naranja), var(--azul));
+            color: white;
+        }
+
+        /* ========== NOTIFICACIONES ========== */
+        .notifications-container {
+            position: fixed;
+            top: 90px;
+            right: 30px;
+            z-index: 1100;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 400px;
+        }
+
+        .notification {
+            padding: 16px 20px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            animation: slideLeft 0.4s ease;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .notification.success {
+            background: linear-gradient(135deg, rgba(6, 255, 165, 0.9), rgba(0, 183, 119, 0.9));
+            color: #1a1a1a;
+        }
+
+        .notification.error {
+            background: linear-gradient(135deg, rgba(255, 0, 110, 0.9), rgba(204, 0, 88, 0.9));
+        }
+
+        .notification.warning {
+            background: linear-gradient(135deg, rgba(255, 214, 10, 0.9), rgba(255, 170, 0, 0.9));
+            color: #1a1a1a;
+        }
+
+        .notification.info {
+            background: linear-gradient(135deg, rgba(0, 217, 255, 0.9), rgba(0, 78, 137, 0.9));
+        }
+
+        .notification-icon {
+            font-size: 24px;
+        }
+
+        .notification-content {
+            flex: 1;
+        }
+
+        .notification-title {
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .notification-message {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .notification-close {
+            background: none;
+            border: none;
+            color: inherit;
+            font-size: 18px;
+            cursor: pointer;
+            opacity: 0.7;
+            transition: opacity 0.3s ease;
+        }
+
+        .notification-close:hover {
+            opacity: 1;
+        }
+
+        @keyframes notificationOut {
+            to { opacity: 0; transform: translateX(100px); }
+        }
+
+        .notification.removing {
+            animation: notificationOut 0.3s ease forwards;
+        }
+
+        /* ========== TURNOS CALENDARIO ========== */
+        .shifts-calendar {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+        }
+
+        .shift-day {
+            padding: 15px;
+            text-align: center;
+            border-radius: 12px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            min-height: 100px;
+        }
+
+        .shift-day-header {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .shift-day-number {
+            font-family: 'Orbitron', monospace;
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .shift-worker {
+            font-size: 11px;
+            padding: 4px 8px;
+            background: linear-gradient(135deg, var(--naranja), var(--azul));
+            border-radius: 6px;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* ========== BÚSQUEDA ========== */
+        .search-container {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 15px 20px 15px 50px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            color: white;
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--cyan);
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.2);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 18px;
+            color: var(--text-secondary);
+        }
+
+        /* ========== FILTROS ========== */
+        .filters-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .filter-group label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .filter-group input,
+        .filter-group select {
+            width: 100%;
+            padding: 10px 15px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+        }
+
+        /* ========== HISTORIAL VEHÍCULO ========== */
+        .vehicle-history {
+            margin-top: 20px;
+        }
+
+        .history-item {
+            display: flex;
+            gap: 15px;
+            padding: 15px 0;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-date {
+            font-family: 'Orbitron', monospace;
+            font-size: 12px;
+            color: var(--cyan);
+            min-width: 100px;
+        }
+
+        .history-text {
+            flex: 1;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        /* ========== RESPONSIVE ========== */
+        @media (max-width: 1024px) {
+            .sidebar {
+                width: 80px;
+                padding: 20px 10px;
+            }
+
+            .nav-item {
+                padding: 15px;
+                justify-content: center;
+            }
+
+            .nav-text, .nav-badge {
+                display: none;
+            }
+
+            .nav-icon {
+                font-size: 22px;
+            }
+
+            .sidebar-section-title, .sidebar-divider {
+                display: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .app-header {
+                padding: 15px 20px;
+            }
+
+            .header-logo {
+                font-size: 20px;
+            }
+
+            .user-info {
+                display: none;
+            }
+
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 76px;
+                height: calc(100% - 76px);
+                transform: translateX(-100%);
+                z-index: 99;
+                width: 280px;
+                padding: 20px;
+                background: rgba(10, 10, 26, 0.98);
+                transition: transform 0.3s ease;
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .sidebar.open .nav-text,
+            .sidebar.open .nav-badge,
+            .sidebar.open .sidebar-section-title,
+            .sidebar.open .sidebar-divider {
+                display: block;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .page-title {
+                font-size: 22px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .stat-value {
+                font-size: 28px;
+            }
+
+            .vehicles-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .modal {
+                width: 95%;
+                padding: 20px;
+            }
+
+            .mobile-menu-btn {
+                display: flex !important;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .calendar-tabs {
+                flex-wrap: wrap;
+            }
+
+            .calendar-tab {
+                flex: 1;
+                text-align: center;
+                min-width: calc(50% - 5px);
+            }
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            width: 40px;
+            height: 40px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+        }
+
+        /* ========== DROPDOWN MENÚ USUARIO ========== */
+        .user-dropdown {
+            position: relative;
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 10px;
+            min-width: 200px;
+            padding: 10px;
+            background: rgba(10, 10, 26, 0.98);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+            z-index: 200;
+        }
+
+        .dropdown-menu.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            font-size: 14px;
+        }
+
+        .dropdown-item:hover {
+            background: var(--glass-bg);
+        }
+
+        .dropdown-item.danger {
+            color: var(--rojo);
+        }
+
+        .dropdown-divider {
+            height: 1px;
+            background: var(--glass-border);
+            margin: 10px 0;
+        }
+
+        /* ========== LISTA VEHÍCULOS MODAL ========== */
+        .vehicles-list-modal {
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+
+        .vehicle-list-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            background: var(--glass-bg);
+            border-radius: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .vehicle-list-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .vehicle-list-plate {
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .vehicle-list-info {
+            flex: 1;
+        }
+
+        .vehicle-list-client {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .vehicle-list-progress {
+            width: 100px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Fondo animado -->
+    <div class="bg-animation">
+        <div class="bg-pulse-1"></div>
+        <div class="bg-pulse-2"></div>
+        <div class="bg-pulse-3"></div>
+    </div>
+
+    <!-- Contenedor de notificaciones -->
+    <div class="notifications-container" id="notificationsContainer"></div>
+
+    <!-- PANTALLA LOGIN -->
+    <div id="loginScreen">
+        <div class="login-container glass-strong">
+            <div class="login-logo">PD MOTORS</div>
+            <p class="login-subtitle">Sistema de Gestión</p>
+            
+            <div class="input-group">
+                <label>Usuario</label>
+                <input type="text" id="loginUser" placeholder="Ingrese su usuario" autocomplete="off">
+            </div>
+            
+            <div class="input-group">
+                <label>Contraseña</label>
+                <input type="password" id="loginPass" placeholder="••••••••" autocomplete="off">
+            </div>
+            
+            <button class="btn btn-primary" id="loginBtn">
+                <span>🔐</span> Iniciar Sesión
+            </button>
+            
+            <p class="login-error" id="loginError">Usuario o contraseña incorrectos</p>
+        </div>
+    </div>
+
+    <!-- PANTALLA APP -->
+    <div id="appScreen">
+        <!-- Header -->
+        <header class="app-header">
+            <div style="display: flex; align-items: center;">
+                <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+                <div class="header-logo">PD MOTORS</div>
+            </div>
+            
+            <div class="header-user">
+                <div class="user-info">
+                    <div class="user-name" id="headerUserName">Admin</div>
+                    <div class="user-role" id="headerUserRole">Dueño</div>
+                </div>
+                <div class="user-dropdown">
+                    <div class="user-avatar" id="userAvatar">A</div>
+                    <div class="dropdown-menu" id="userDropdown">
+                        <div class="dropdown-item" onclick="showPage('perfil')">
+                            <span>👤</span> Mi Perfil
+                        </div>
+                        <div class="dropdown-divider"></div>
+                        <div class="dropdown-item danger" onclick="logout()">
+                            <span>🚪</span> Cerrar Sesión
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="app-main">
+            <!-- Sidebar -->
+            <nav class="sidebar" id="sidebar">
+                <div class="nav-item active" data-page="dashboard">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">Dashboard</span>
+                </div>
+                
+                <div class="nav-item" data-page="ingresar">
+                    <span class="nav-icon">🚗</span>
+                    <span class="nav-text">Ingresar Vehículo</span>
+                </div>
+                
+                <div class="nav-item" data-page="buscar">
+                    <span class="nav-icon">🔍</span>
+                    <span class="nav-text">Buscar Vehículo</span>
+                </div>
+                
+                <div class="sidebar-divider"></div>
+                <div class="sidebar-section-title">Administración</div>
+                
+                <div class="nav-item admin-only" data-page="personal">
+                    <span class="nav-icon">👥</span>
+                    <span class="nav-text">Personal</span>
+                </div>
+                
+                <div class="nav-item" data-page="inventario">
+                    <span class="nav-icon">📦</span>
+                    <span class="nav-text">Inventario</span>
+                </div>
+                
+                <div class="nav-item admin-only" data-page="proveedores">
+                    <span class="nav-icon">🏭</span>
+                    <span class="nav-text">Proveedores</span>
+                </div>
+                
+                <div class="nav-item" data-page="turnos">
+                    <span class="nav-icon">📅</span>
+                    <span class="nav-text">Turnos</span>
+                </div>
+                
+                <div class="sidebar-divider admin-only"></div>
+                <div class="sidebar-section-title admin-only">Sistema</div>
+                
+                <div class="nav-item admin-only" data-page="logs">
+                    <span class="nav-icon">📋</span>
+                    <span class="nav-text">Logs de Tiempo</span>
+                </div>
+                
+                <div class="nav-item admin-only" data-page="backup">
+                    <span class="nav-icon">💾</span>
+                    <span class="nav-text">Backup</span>
+                </div>
+            </nav>
+
+            <!-- Contenido Principal -->
+            <main class="content">
+                <!-- PÁGINA: Dashboard -->
+                <div class="page active" id="page-dashboard">
+                    <div class="page-header">
+                        <h1 class="page-title">Dashboard</h1>
+                        <span id="currentDate"></span>
+                    </div>
+
+                    <!-- Stats -->
+                    <div class="stats-grid">
+                        <div class="stat-card glass orange" id="statTotal" onclick="showVehiclesList()">
+                            <div class="stat-icon">🚗</div>
+                            <div class="stat-value">0</div>
+                            <div class="stat-label">Total Vehículos</div>
+                        </div>
+                        <div class="stat-card glass cyan">
+                            <div class="stat-icon">⏳</div>
+                            <div class="stat-value" id="statPending">0</div>
+                            <div class="stat-label">Pendientes Hoy</div>
+                        </div>
+                        <div class="stat-card glass green">
+                            <div class="stat-icon">✅</div>
+                            <div class="stat-value" id="statCompleted">0</div>
+                            <div class="stat-label">Completados</div>
+                        </div>
+                        <div class="stat-card glass red">
+                            <div class="stat-icon">⚠️</div>
+                            <div class="stat-value" id="statAlerts">0</div>
+                            <div class="stat-label">Alertas</div>
+                        </div>
+                    </div>
+
+                    <!-- Alertas -->
+                    <div class="alerts-section glass" style="padding: 20px; margin-bottom: 30px;">
+                        <div class="section-header">
+                            <h3 class="section-title">⚠️ Alertas</h3>
+                        </div>
+                        <div class="alerts-list" id="alertsList">
+                            <div class="empty-state" style="padding: 30px;">
+                                <p>No hay alertas activas</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Calendario Entregas -->
+                    <div class="calendar-section glass" style="padding: 20px; margin-bottom: 30px;">
+                        <div class="section-header">
+                            <h3 class="section-title">📅 Calendario de Entregas</h3>
+                        </div>
+                        <div class="calendar-tabs">
+                            <div class="calendar-tab active" data-filter="today">Hoy</div>
+                            <div class="calendar-tab" data-filter="tomorrow">Mañana</div>
+                            <div class="calendar-tab" data-filter="soon">Esta Semana</div>
+                            <div class="calendar-tab" data-filter="all">Todos</div>
+                        </div>
+                        <div class="calendar-list" id="calendarList"></div>
+                    </div>
+
+                    <!-- Vehículos en Proceso -->
+                    <div class="vehicles-section">
+                        <div class="section-header">
+                            <h3 class="section-title">🔧 Vehículos en Proceso</h3>
+                            <button class="btn btn-primary btn-small" onclick="showPage('ingresar')">
+                                <span>+</span> Nuevo
+                            </button>
+                        </div>
+                        <div class="vehicles-grid" id="vehiclesGrid"></div>
+                    </div>
+                </div>
+
+                <!-- PÁGINA: Ingresar Vehículo -->
+                <div class="page" id="page-ingresar">
+                    <div class="page-header">
+                        <h1 class="page-title">Ingresar Vehículo</h1>
+                    </div>
+
+                    <div class="glass" style="padding: 30px; max-width: 800px;">
+                        <form id="vehicleForm">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                <div class="input-group">
+                                    <label>Placa *</label>
+                                    <input type="text" id="vPlaca" placeholder="XXXX11 o XX1111" maxlength="6" required>
+                                </div>
+                                <div class="input-group">
+                                    <label>Cliente *</label>
+                                    <input type="text" id="vCliente" placeholder="Nombre del cliente" required>
+                                </div>
+                                <div class="input-group">
+                                    <label>RUT Cliente</label>
+                                    <input type="text" id="vRut" placeholder="12.345.678-9">
+                                </div>
+                                <div class="input-group">
+                                    <label>Teléfono</label>
+                                    <input type="tel" id="vTelefono" placeholder="+56 9 XXXX XXXX">
+                                </div>
+                                <div class="input-group">
+                                    <label>Marca</label>
+                                    <input type="text" id="vMarca" placeholder="Ej: Toyota">
+                                </div>
+                                <div class="input-group">
+                                    <label>Modelo</label>
+                                    <input type="text" id="vModelo" placeholder="Ej: Corolla">
+                                </div>
+                                <div class="input-group">
+                                    <label>Año</label>
+                                    <input type="number" id="vAnio" placeholder="2024" min="1900" max="2030">
+                                </div>
+                                <div class="input-group">
+                                    <label>Fecha de Entrega *</label>
+                                    <input type="date" id="vFechaEntrega" required>
+                                </div>
+                            </div>
+
+                            <div class="input-group" style="margin-top: 20px;">
+                                <label>Notas adicionales</label>
+                                <textarea id="vNotas" rows="3" placeholder="Observaciones del vehículo..."></textarea>
+                            </div>
+
+                            <!-- Tareas -->
+                            <div style="margin-top: 30px;">
+                                <h3 style="margin-bottom: 15px;">📋 Tareas a realizar</h3>
+                                <div id="tasksContainer"></div>
+                            </div>
+
+                            <div style="margin-top: 30px; display: flex; gap: 15px;">
+                                <button type="submit" class="btn btn-primary">
+                                    <span>💾</span> Guardar Vehículo
+                                </button>
+                                <button type="button" class="btn btn-secondary" onclick="clearVehicleForm()">
+                                    <span>🗑️</span> Limpiar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- PÁGINA: Buscar Vehículo -->
+                <div class="page" id="page-buscar">
+                    <div class="page-header">
+                        <h1 class="page-title">Buscar Vehículo</h1>
+                    </div>
+
+                    <div class="search-container">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" class="search-input" id="searchInput" placeholder="Buscar por placa...">
+                    </div>
+
+                    <div class="filters-row">
+                        <div class="filter-group">
+                            <label>Marca/Modelo</label>
+                            <input type="text" id="filterMarca" placeholder="Ej: Toyota Corolla">
+                        </div>
+                        <div class="filter-group">
+                            <label>Cliente</label>
+                            <input type="text" id="filterCliente" placeholder="Nombre del cliente">
+                        </div>
+                        <div class="filter-group">
+                            <label>RUT</label>
+                            <input type="text" id="filterRut" placeholder="12.345.678-9">
+                        </div>
+                        <div class="filter-group">
+                            <label>Estado</label>
+                            <select id="filterEstado">
+                                <option value="">Todos</option>
+                                <option value="activo">Activos</option>
+                                <option value="completado">Completados</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary btn-small" onclick="searchVehicles()" style="margin-bottom: 20px;">
+                        <span>🔍</span> Buscar
+                    </button>
+
+                    <div id="searchResults"></div>
+                </div>
+
+                <!-- PÁGINA: Personal -->
+                <div class="page" id="page-personal">
+                    <div class="page-header">
+                        <h1 class="page-title">Gestión de Personal</h1>
+                        <button class="btn btn-primary" onclick="showAddWorkerModal()">
+                            <span>+</span> Agregar Trabajador
+                        </button>
+                    </div>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Usuario</th>
+                                    <th>Rol</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="workersTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- PÁGINA: Inventario -->
+                <div class="page" id="page-inventario">
+                    <div class="page-header">
+                        <h1 class="page-title">Inventario</h1>
+                        <button class="btn btn-primary admin-only" onclick="showAddInventoryModal()">
+                            <span>+</span> Agregar Item
+                        </button>
+                    </div>
+
+                    <div class="filters-row">
+                        <div class="filter-group">
+                            <label>Buscar</label>
+                            <input type="text" id="inventorySearch" placeholder="Nombre del producto..." oninput="renderInventory()">
+                        </div>
+                        <div class="filter-group">
+                            <label>Categoría</label>
+                            <select id="inventoryCategory" onchange="renderInventory()">
+                                <option value="">Todas</option>
+                                <option value="Herramientas">Herramientas</option>
+                                <option value="Materiales">Materiales</option>
+                                <option value="Repuestos">Repuestos</option>
+                                <option value="Aceites">Aceites</option>
+                                <option value="Filtros">Filtros</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Categoría</th>
+                                    <th>Nombre</th>
+                                    <th>Stock</th>
+                                    <th>Unidad</th>
+                                    <th>Proveedor</th>
+                                    <th>Notas</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventoryTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- PÁGINA: Proveedores -->
+                <div class="page" id="page-proveedores">
+                    <div class="page-header">
+                        <h1 class="page-title">Proveedores</h1>
+                        <button class="btn btn-primary" onclick="showAddSupplierModal()">
+                            <span>+</span> Agregar Proveedor
+                        </button>
+                    </div>
+
+                    <div class="search-container">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" class="search-input" id="supplierSearch" placeholder="Buscar proveedor..." oninput="renderSuppliers()">
+                    </div>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Contacto</th>
+                                    <th>Teléfono</th>
+                                    <th>Email</th>
+                                    <th>Productos</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="suppliersTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- PÁGINA: Turnos -->
+                <div class="page" id="page-turnos">
+                    <div class="page-header">
+                        <h1 class="page-title">Calendario de Turnos</h1>
+                        <button class="btn btn-primary admin-only" onclick="showAddShiftModal()">
+                            <span>+</span> Asignar Turno
+                        </button>
+                    </div>
+
+                    <div class="glass" style="padding: 20px;">
+                        <div class="shifts-calendar" id="shiftsCalendar"></div>
+                    </div>
+                </div>
+
+                <!-- PÁGINA: Logs -->
+                <div class="page" id="page-logs">
+                    <div class="page-header">
+                        <h1 class="page-title">Logs de Tiempo</h1>
+                    </div>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Trabajador</th>
+                                    <th>Tiempo (min)</th>
+                                    <th>Hora Inicio</th>
+                                    <th>Hora Fin</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logsTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- PÁGINA: Backup -->
+                <div class="page" id="page-backup">
+                    <div class="page-header">
+                        <h1 class="page-title">Backup de Datos</h1>
+                    </div>
+
+                    <div class="glass" style="padding: 30px; max-width: 600px;">
+                        <h3 style="margin-bottom: 20px;">💾 Exportar Datos</h3>
+                        <p style="color: var(--text-secondary); margin-bottom: 20px;">
+                            Descarga todos los datos del sistema en formato JSON. Incluye vehículos, usuarios, inventario, proveedores y configuraciones.
+                        </p>
+                        <button class="btn btn-primary" onclick="exportData()">
+                            <span>📤</span> Exportar JSON
+                        </button>
+
+                        <div class="sidebar-divider" style="margin: 30px 0;"></div>
+
+                        <h3 style="margin-bottom: 20px;">📥 Importar Datos</h3>
+                        <p style="color: var(--text-secondary); margin-bottom: 20px;">
+                            Restaura datos desde un archivo JSON previamente exportado. ⚠️ Esto reemplazará todos los datos actuales.
+                        </p>
+                        <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importData(event)">
+                        <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">
+                            <span>📥</span> Importar JSON
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PÁGINA: Perfil -->
+                <div class="page" id="page-perfil">
+                    <div class="page-header">
+                        <h1 class="page-title">Mi Perfil</h1>
+                    </div>
+
+                    <div class="glass" style="padding: 30px; max-width: 500px;">
+                        <div style="text-align: center; margin-bottom: 30px;">
+                            <div class="user-avatar" style="width: 80px; height: 80px; font-size: 32px; margin: 0 auto 15px;" id="profileAvatar">A</div>
+                            <h2 id="profileName">Admin</h2>
+                            <p style="color: var(--cyan);" id="profileRole">Dueño</p>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Usuario</label>
+                            <input type="text" id="profileUsername" disabled>
+                        </div>
+
+                        <div class="sidebar-divider" style="margin: 20px 0;"></div>
+
+                        <h4 style="margin-bottom: 15px;">Cambiar Contraseña</h4>
+                        <div class="input-group">
+                            <label>Nueva Contraseña</label>
+                            <input type="password" id="newPassword" placeholder="••••••••">
+                        </div>
+                        <div class="input-group">
+                            <label>Confirmar Contraseña</label>
+                            <input type="password" id="confirmPassword" placeholder="••••••••">
+                        </div>
+                        <button class="btn btn-primary" onclick="changePassword()">
+                            <span>🔒</span> Cambiar Contraseña
+                        </button>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAL: Ver/Editar Vehículo -->
+    <div class="modal-overlay" id="vehicleModal">
+        <div class="modal glass-strong modal-large">
+            <div class="modal-header">
+                <h2 class="modal-title" id="vehicleModalTitle">Vehículo</h2>
+                <button class="modal-close" onclick="closeModal('vehicleModal')">×</button>
+            </div>
+            <div class="modal-body" id="vehicleModalBody"></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('vehicleModal')">Cerrar</button>
+                <button class="btn btn-primary" id="vehicleModalSave" onclick="saveVehicleChanges()">Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Lista Vehículos -->
+    <div class="modal-overlay" id="vehiclesListModal">
+        <div class="modal glass-strong modal-large">
+            <div class="modal-header">
+                <h2 class="modal-title">Lista de Vehículos</h2>
+                <button class="modal-close" onclick="closeModal('vehiclesListModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="tabs">
+                    <div class="tab active" data-tab="activos" onclick="switchVehiclesTab('activos')">Activos</div>
+                    <div class="tab" data-tab="historico" onclick="switchVehiclesTab('historico')">Histórico</div>
+                </div>
+                <div class="vehicles-list-modal" id="vehiclesListContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Agregar Trabajador -->
+    <div class="modal-overlay" id="workerModal">
+        <div class="modal glass-strong">
+            <div class="modal-header">
+                <h2 class="modal-title" id="workerModalTitle">Agregar Trabajador</h2>
+                <button class="modal-close" onclick="closeModal('workerModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group">
+                    <label>Nombre Completo *</label>
+                    <input type="text" id="workerName" placeholder="Nombre del trabajador">
+                </div>
+                <div class="input-group">
+                    <label>Usuario *</label>
+                    <input type="text" id="workerUsername" placeholder="Usuario para login">
+                </div>
+                <div class="input-group">
+                    <label>Contraseña *</label>
+                    <input type="password" id="workerPassword" placeholder="••••••••">
+                </div>
+                <div class="input-group">
+                    <label>Confirmar Contraseña *</label>
+                    <input type="password" id="workerPasswordConfirm" placeholder="••••••••">
+                </div>
+                <div class="input-group">
+                    <label>Rol</label>
+                    <select id="workerRole">
+                        <option value="trabajador">Trabajador</option>
+                        <option value="admin">Administrador</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('workerModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="saveWorker()">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Ver Info Trabajador -->
+    <div class="modal-overlay" id="workerInfoModal">
+        <div class="modal glass-strong">
+            <div class="modal-header">
+                <h2 class="modal-title">Información del Trabajador</h2>
+                <button class="modal-close" onclick="closeModal('workerInfoModal')">×</button>
+            </div>
+            <div class="modal-body" id="workerInfoContent"></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('workerInfoModal')">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Agregar Item Inventario -->
+    <div class="modal-overlay" id="inventoryModal">
+        <div class="modal glass-strong">
+            <div class="modal-header">
+                <h2 class="modal-title" id="inventoryModalTitle">Agregar Item</h2>
+                <button class="modal-close" onclick="closeModal('inventoryModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group">
+                    <label>Categoría *</label>
+                    <select id="invCategory">
+                        <option value="Herramientas">Herramientas</option>
+                        <option value="Materiales">Materiales</option>
+                        <option value="Repuestos">Repuestos</option>
+                        <option value="Aceites">Aceites</option>
+                        <option value="Filtros">Filtros</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Nombre *</label>
+                    <input type="text" id="invName" placeholder="Nombre del producto">
+                </div>
+                <div class="input-group">
+                    <label>Stock *</label>
+                    <input type="number" id="invStock" placeholder="0" min="0">
+                </div>
+                <div class="input-group">
+                    <label>Unidad</label>
+                    <input type="text" id="invUnit" placeholder="Ej: unidades, litros, kg">
+                </div>
+                <div class="input-group">
+                    <label>Proveedor</label>
+                    <select id="invSupplier">
+                        <option value="">Sin proveedor</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Notas</label>
+                    <textarea id="invNotes" rows="2" placeholder="Notas adicionales..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('inventoryModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="saveInventoryItem()">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Usar Inventario -->
+    <div class="modal-overlay" id="useInventoryModal">
+        <div class="modal glass-strong">
+            <div class="modal-header">
+                <h2 class="modal-title">Usar del Inventario</h2>
+                <button class="modal-close" onclick="closeModal('useInventoryModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <p id="useInventoryInfo" style="margin-bottom: 20px;"></p>
+                <div class="input-group">
+                    <label>Cantidad a usar</label>
+                    <input type="number" id="useQuantity" min="1" value="1">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('useInventoryModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="confirmUseInventory()">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Agregar Proveedor -->
+    <div class="modal-overlay" id="supplierModal">
+        <div class="modal glass-strong">
+            <div class="modal-header">
+                <h2 class="modal-title" id="supplierModalTitle">Agregar Proveedor</h2>
+                <button class="modal-close" onclick="closeModal('supplierModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group">
+                    <label>Nombre Empresa *</label>
+                    <input type="text" id="suppName" placeholder="Nombre del proveedor">
+                </div>
+                <div class="input-group">
+                    <label>Contacto</label>
+                    <input type="text" id="suppContact" placeholder="Nombre del contacto">
+                </div>
+                <div class="input-group">
+                    <label>Teléfono</label>
+                    <input type="tel" id="suppPhone" placeholder="+56 9 XXXX XXXX">
+                </div>
+                <div class="input-group">
+                    <label>Email</label>
+                    <input type="email" id="suppEmail" placeholder="email@ejemplo.com">
+                </div>
+                <div class="input-group">
+                    <label>Productos</label>
+                    <textarea id="suppProducts" rows="2" placeholder="Lista de productos que ofrece..."></textarea>
+                </div>
+                <div class="input-group">
+                    <label>Notas</label>
+                    <textarea id="suppNotes" rows="2" placeholder="Notas adicionales..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('supplierModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="saveSupplier()">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Asignar Turno -->
+    <div class="modal-overlay" id="shiftModal">
+        <div class="modal glass-strong">
+            <div class="modal-header">
+                <h2 class="modal-title">Asignar Turno</h2>
+                <button class="modal-close" onclick="closeModal('shiftModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group">
+                    <label>Trabajador *</label>
+                    <select id="shiftWorker"></select>
+                </div>
+                <div class="input-group">
+                    <label>Fecha *</label>
+                    <input type="date" id="shiftDate">
+                </div>
+                <div class="input-group">
+                    <label>Turno</label>
+                    <select id="shiftType">
+                        <option value="Mañana">Mañana (8:00 - 14:00)</option>
+                        <option value="Tarde">Tarde (14:00 - 20:00)</option>
+                        <option value="Completo">Completo (8:00 - 18:00)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('shiftModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="saveShift()">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Agregar Gasto -->
+    <div class="modal-overlay" id="expenseModal">
+        <div class="modal glass-strong">
+            <div class="modal-header">
+                <h2 class="modal-title">Agregar Gasto</h2>
+                <button class="modal-close" onclick="closeModal('expenseModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group">
+                    <label>Monto ($) *</label>
+                    <input type="number" id="expenseAmount" placeholder="0" min="0">
+                </div>
+                <div class="input-group">
+                    <label>Detalle *</label>
+                    <input type="text" id="expenseDetail" placeholder="Descripción del gasto">
+                </div>
+                <div class="input-group">
+                    <label>Fecha</label>
+                    <input type="date" id="expenseDate">
+                </div>
+                <div class="input-group">
+                    <label>Documento (PDF/Imagen)</label>
+                    <input type="file" id="expenseFile" accept=".pdf,image/*">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('expenseModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="saveExpense()">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Agregar Abono -->
+    <div class="modal-overlay" id="paymentModal">
+        <div class="modal glass-strong">
+            <div class="modal-header">
+                <h2 class="modal-title">Registrar Abono</h2>
+                <button class="modal-close" onclick="closeModal('paymentModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group">
+                    <label>Monto ($) *</label>
+                    <input type="number" id="paymentAmount" placeholder="0" min="0">
+                </div>
+                <div class="input-group">
+                    <label>Método de Pago</label>
+                    <select id="paymentMethod">
+                        <option value="Efectivo">Efectivo</option>
+                        <option value="Transferencia">Transferencia</option>
+                        <option value="Tarjeta">Tarjeta</option>
+                        <option value="Cheque">Cheque</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Fecha</label>
+                    <input type="date" id="paymentDate">
+                </div>
+                <div class="input-group">
+                    <label>Notas</label>
+                    <input type="text" id="paymentNotes" placeholder="Notas opcionales">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('paymentModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="savePayment()">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Confirmación -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal glass-strong" style="max-width: 400px;">
+            <div class="modal-header">
+                <h2 class="modal-title" id="confirmTitle">Confirmar</h2>
+                <button class="modal-close" onclick="closeModal('confirmModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage"></p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('confirmModal')">Cancelar</button>
+                <button class="btn btn-danger" id="confirmBtn">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
+        <div class="modal glass-strong">
+            <div class="modal-header">
+                <h2 class="modal-title" id="inventoryModalTitle">Agregar Item</h2>
+                <button class="modal-close" onclick="closeModal('inventoryModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group">
+                    <label>Categoría *</label>
+                    <select id="invCategory">
+                        <option value="Herramientas">Herramientas</option>
+                        <option value="Materiales">Materiales</option>
+                        <option value="Repuestos">Repuestos</option>
+                        <option value="Aceites">Aceites</option>
+                        <option value="Filtros">Filtros</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Nombre *</label>
+                    <input type="text" id="invName" placeholder="Nombre del producto">
+                </div>
+                <div class="input-group">
+                    <label>Stock *</label>
+                    <input type="number" id="invStock" placeholder="0" min="0">
+                </div>
+                <div class="input-group">
+                    <label>Unidad</label>
+                    <input type="text" id="invUnit" placeholder="Ej: unidades, litros, kg">
+                </div>
+                <div class="input-group">
+                    <label>Proveedor</label>
+                    <select id="invSupplier">
+                        <option value="">Sin proveedor</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Notas</label>
+                    <textarea id="invNotes" rows="2" placeholder="Notas adicionales..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('inventoryModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="saveInventoryItem()">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Usar Inventario -->
+    <div class="modal-overlay" id="useInventoryModal">
+        <div class="modal glass-strong">
+            <div class="modal-header">
+                <h2 class="modal-title">Usar del Inventario</h2>
+                <button class="modal-close" onclick="closeModal('useInventoryModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <p id="useInventoryInfo" style="margin-bottom: 20px;"></p>
+                <div class="input-group">
+                    <label>Cantidad a usar</label>
+                    <input type="number" id="useQuantity" min="1" value="1">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('useInventoryModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="confirmUseInventory()">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Agregar Proveedor -->
+    <div class="modal-overlay" id="supplierModal">
+        <div class="modal glass-strong">
+            <div class="modal-header">
+                <h2 class="modal-title" id="supplierModalTitle">Agregar Proveedor</h2>
+                <button class="modal-close" onclick="closeModal('supplierModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group">
+                    <label>Nombre Empresa *</label>
+                    <input type="text" id="suppName" placeholder="Nombre del proveedor">
+                </div>
+                <div class="input-group">
+                    <label>Contacto</label>
+                    <input type="text" id="suppContact" placeholder="Nombre del contacto">
+                </div>
+                <div class="input-group">
+                    <label>Teléfono</label>
+                    <input type="tel" id="suppPhone" placeholder="+56 9 XXXX XXXX">
+                </div>
+                <div class="input-group">
+                    <label>Email</label>
+                    <input type="email" id="suppEmail" placeholder="email@ejemplo.com">
+                </div>
+                <div class="input-group">
+                    <label>Productos</label>
+                    <textarea id="suppProducts" rows="2" placeholder="Lista de productos que ofrece..."></textarea>
+                </div>
+                <div class="input-group">
+                    <label>Notas</label>
+                    <textarea id="suppNotes" rows="2" placeholder="Notas adicionales..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('supplierModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="saveSupplier()">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Asignar Turno -->
+    <div class="modal-overlay" id="shiftModal">
+        <div class="modal glass-strong">
+            <div class="modal-header">
+                <h2 class="modal-title">Asignar Turno</h2>
+                <button class="modal-close" onclick="closeModal('shiftModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group">
+                    <label>Trabajador *</label>
+                    <select id="shiftWorker"></select>
+                </div>
+                <div class="input-group">
+                    <label>Fecha *</label>
+                    <input type="date" id="shiftDate">
+                </div>
+                <div class="input-group">
+                    <label>Turno</label>
+                    <select id="shiftType">
+                        <option value="Mañana">Mañana (8:00 - 14:00)</option>
+                        <option value="Tarde">Tarde (14:00 - 20:00)</option>
+                        <option value="Completo">Completo (8:00 - 18:00)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('shiftModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="saveShift()">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Confirmación -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal glass-strong" style="max-width: 400px;">
+            <div class="modal-header">
+                <h2 class="modal-title" id="confirmTitle">Confirmar</h2>
+                <button class="modal-close" onclick="closeModal('confirmModal')">×</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage"></p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('confirmModal')">Cancelar</button>
+                <button class="btn btn-danger" id="confirmBtn">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
